@@ -84,6 +84,15 @@ def test_bim_parser():
     assert len(links) == 2 and links[0][1] is not None
 
 
+def test_bim_resim_xsrc():
+    # 06.12.2026: BİM resim adresini çoğu üründe "xsrc"ye koyuyor; eskiden ana sayfa adresi yazılıyordu
+    offers = parse_bim_html((FIX / "bim_aktuel_xsrc.html").read_text(encoding="utf-8"))
+    assert [o.name for o in offers] == ["Az Yağlı Yoğurt", "%0,5 YAĞLI SÜT"]
+    assert all(o.image_url.startswith("https://cdn1.bim.com.tr/uploads/aktuel-urunler/") for o in offers)
+    assert parse_bim_html('<div class="product"><h2 class="title">X</h2><div class="priceArea">5,00</div>'
+                          '<img class="img-fluid"></div>')[0].image_url is None
+
+
 def test_parse_tr_date():
     assert parse_tr_date("31 Ekim Cuma", date(2026, 10, 28)) == "2026-10-31"
     assert parse_tr_date("2 Ocak", date(2026, 12, 30)) == "2027-01-02"

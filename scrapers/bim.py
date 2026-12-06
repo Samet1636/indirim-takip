@@ -82,7 +82,10 @@ def parse_bim_html(html: str, valid_from: Optional[str] = None) -> list[Offer]:
         img = n.select_one("img")
         img_url = None
         if img:
-            img_url = urljoin(BASE, img.get("src") or img.get("data-src") or "") or None
+            # Sayfa resimleri sonradan yüklüyor: adres çoğu üründe src'de değil "xsrc"de (06.12.2026).
+            # Boş adres urljoin ile site ana sayfasına dönüşüp bozuk resim veriyordu.
+            kaynak = img.get("src") or img.get("data-src") or img.get("xsrc") or ""
+            img_url = urljoin(BASE, kaynak) if kaynak.strip() else None
         pid = _slug(url.split("/aktuel-urunler/")[-1]) if url and "/aktuel-urunler/" in url else _slug(name)
         if pid in seen:
             continue
