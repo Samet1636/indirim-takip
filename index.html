@@ -169,7 +169,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 <script>
 const DATA_URL = "data/discounts_today.json";
 const PAGE = 120;
-const MARKET_NAMES = { migros: "Migros", bim: "BİM", a101: "A101", sok: "ŞOK", carrefour: "CarrefourSA" };
+const MARKET_NAMES = { migros: "Migros", bim: "BİM", a101: "A101", sok: "ŞOK", carrefour: "CarrefourSA", hakmar: "Hakmar", tarim_kredi: "Tarım Kredi" };
 const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 
 let all = [];
@@ -247,7 +247,10 @@ async function init() {
   try {
     const res = await fetch(DATA_URL, { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
-    all = await res.json();
+    // durum taramanın yapıldığı güne göre yazılı; tarama gecikirse bugün başlayan kampanya "yakında"da kalmasın
+    const t = new Date();
+    const bugun = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    all = (await res.json()).map((o) => ({ ...o, durum: o.valid_from && o.valid_from > bugun ? "yakında" : "geçerli" }));
   } catch (err) {
     $("state").innerHTML = location.protocol === "file:"
       ? "Sayfa doğrudan dosyadan açıldığı için veri okunamıyor. Proje klasöründe <code>python -m http.server</code> çalıştırıp <code>localhost:8000</code> adresini aç."
