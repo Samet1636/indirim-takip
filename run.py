@@ -24,6 +24,7 @@ from datetime import date
 from pathlib import Path
 
 import db
+import resimler
 from models import Offer
 from scrapers.a101 import A101Scraper
 from scrapers.bim import BimScraper
@@ -124,18 +125,24 @@ def main() -> int:
 
     if conn:
         # Uygulamanın okuyacağı güncel indirim listesi
+        # Resmi olmayan ürünlere birebir aynı ürünün başka kaynaktaki resmi (bkz. resimler.py)
+        resim_kaynagi = resimler.kaynaklar(conn)
+        indirimler = db.todays_discounts(conn)
+        doldurulan = resimler.tamamla(indirimler, resim_kaynagi)
         out = Path("data/discounts_today.json")
-        out.write_text(json.dumps(db.todays_discounts(conn), ensure_ascii=False, indent=1), encoding="utf-8")
-        logging.info("%s yazıldı", out)
+        out.write_text(json.dumps(indirimler, ensure_ascii=False, indent=1), encoding="utf-8")
+        logging.info("%s yazıldı (%d ürüne başka kaynaktan resim)", out, doldurulan)
         # Tüm ürünler sekmesi için (boyutu küçük tutmak için girintisiz)
         # Katalog marketfiyati'den gelirken aynı marketin kendi sitesinden gelen ürünleri katalogda
         # çift görünmesin (A101 Kapıda, Tarım Kredi kampanyaları); onlar İndirimler sekmesinde kalır.
         sadece_mf = {m: "mf-" for m, esik in (("a101", A101_YEDEK_ESIGI), ("tarim_kredi", TK_KATALOG_ESIGI))
                      if db.fresh_count(conn, m, "mf-") >= esik}
         kat = db.catalog(conn, sadece_onek=sadece_mf or None)
+        doldurulan = resimler.tamamla(kat, resim_kaynagi)
         Path("data/katalog.json").write_text(json.dumps(kat, ensure_ascii=False, separators=(",", ":")),
                                              encoding="utf-8")
-        logging.info("data/katalog.json yazıldı (%d ürün)", len(kat))
+        logging.info("data/katalog.json yazıldı (%d ürün, %d ürüne başka kaynaktan resim, %d resimsiz)",
+                     len(kat), doldurulan, sum(not p.get("image_url") for p in kat))
     return 1 if failures else 0
 
 

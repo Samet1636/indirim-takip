@@ -134,6 +134,31 @@ def test_a101_kapida_indirimleri_katalogda_cift_olmaz(tmp_path, monkeypatch):
     assert "TK SÜT" in [p["name"] for p in oku("discounts_today.json")]
 
 
+def test_resim_tamamlama():
+    import resimler
+    assert resimler.anahtar("Heinz Mayonez 505 Gr") == resimler.anahtar("heinz mayonez 505g")
+    assert resimler.anahtar("Haribo Ekşi Miami 120 Gr") == resimler.anahtar("Haribo Miami Ekşi 120 g")
+    assert resimler.anahtar("Ovadan Pirinç 2,5 Kg") == resimler.anahtar("Ovadan Pirinç 2.5 KG")
+    assert resimler.anahtar("Kağıt Havlu 6'lı") == resimler.anahtar("Kağıt Havlu 6 Lı")
+    assert resimler.anahtar("Pastacı Kreması 156 Gr") != resimler.anahtar("Kakaolu Pastacı Kreması 144 Gr")
+    assert resimler.anahtar("İçim Süt 1 L") == resimler.anahtar("içim süt 1 lt")
+    kaynak = [
+        {"market": "migros", "name": "Heinz Mayonez 505 G", "image_url": "https://m/heinz.jpg"},
+        {"market": "a101", "name": "Heinz Mayonez 505 Gr", "image_url": "https://a101/heinz.jpg"},
+        {"market": "sok", "name": "Domates", "image_url": "https://s/domates.jpg"},
+    ]
+    urunler = [
+        {"market": "a101", "name": "Heinz Mayonez 505 Gr", "image_url": None},       # aynı market önce
+        {"market": "bim", "name": "Heinz Mayonez 505 gr", "image_url": "https://www.bim.com.tr"},  # bozuk adres
+        {"market": "bim", "name": "Domates", "image_url": None},                      # tek kelime: eşleşmez
+        {"market": "bim", "name": "Dost Süt 1 L", "image_url": None},                 # kaynakta yok
+        {"market": "sok", "name": "Heinz Mayonez 505 G", "image_url": "https://s/kendi.jpg"},  # dokunulmaz
+    ]
+    assert resimler.tamamla(urunler, kaynak) == 2
+    assert [u["image_url"] for u in urunler] == [
+        "https://a101/heinz.jpg", "https://m/heinz.jpg", None, None, "https://s/kendi.jpg"]
+
+
 def test_db_roundtrip(tmp_path):
     conn = db.connect(tmp_path / "t.db")
     offers = parse_migros_payload(json.loads((FIX / "migros_sample.json").read_text(encoding="utf-8")))
