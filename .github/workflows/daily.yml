@@ -1,10 +1,16 @@
 name: Günlük indirim taraması
 
+# Tarama gece 03:00 civarı (Türkiye) yapılsın. GitHub zamanlanmış görevleri saatlerce geciktirebiliyor
+# (Aralık 2026: 04:00 UTC'lik görev 16:00-23:00 Türkiye saatinde bitiyordu); bu yüzden yedek tetikler var:
+# 06:17'deki ikinci zamanlama ve bilgisayarın her sabah 07:30'da gönderdiği A101 dosyası (push anında çalışır).
+# Günde bir tam tarama: data/son_tarama.txt bugünün tarihini taşıyorsa tekrar taranmaz (elle başlatma hariç).
+# Saat başları GitHub'da en yoğun an, o yüzden dakikalar 13 / 17.
 on:
   schedule:
-    - cron: "0 4 * * *"      # her gün 04:00 UTC = 07:00 Türkiye
-  workflow_dispatch:          # Actions sekmesinden elle de çalıştırılabilsin
-  push:                       # bilgisayardan A101 sonucu gelince siteyi hemen güncelle
+    - cron: "13 0 * * *"     # 03:13 Türkiye (asıl tarama)
+    - cron: "17 3 * * *"     # 06:17 Türkiye (ilki çalışmadıysa)
+  workflow_dispatch:          # Actions sekmesinden elle: her zaman tam tarama
+  push:                       # bilgisayardan A101 sonucu gelince
     paths:
       - "data/imports/**"
 
@@ -21,6 +27,8 @@ jobs:
   # 1) Tarama, kaydetme ve site dosyalarını hazırlama
   tara:
     runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Istanbul     # gece 03:00'te UTC hâlâ dünkü tarih; tarihler (scraped_on vb.) Türkiye gününe göre olsun
     steps:
       # Kuyrukta bekleyen bir çalışma, tetiklendiği andaki eski commit'ten değil main'in o anki
       # son halinden başlasın. Yoksa önceki çalışmanın kaydettiği prices.db ile çakışıp
@@ -39,10 +47,15 @@ jobs:
       # gelen data/imports/a101.json dosyası içe aktarılıyor.
       - name: Marketleri tara
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            python run.py --no-scrape --import-dir data/imports
-          else
+          BUGUN=$(TZ=Europe/Istanbul date +%F)
+          SON=$(cat data/son_tarama.txt 2>/dev/null || echo yok)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$SON" != "$BUGUN" ]; then
+            echo "Tam tarama ($BUGUN, son tam tarama: $SON)"
+            echo "$BUGUN" > data/son_tarama.txt
             python run.py --skip a101 --katalog --import-dir data/imports
+          else
+            echo "Bugün zaten tarandı ($SON); sadece data/imports içe aktarılıyor"
+            python run.py --no-scrape --import-dir data/imports
           fi
         continue-on-error: true   # bir market hata verse de eldeki veriyle devam et
 
@@ -50,8 +63,8 @@ jobs:
         run: |
           git config user.name "indirim-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/prices.db data/discounts_today.json data/katalog.json
-          git commit -m "Günlük tarama $(date -u +%F)" || echo "Değişiklik yok"
+          git add data/prices.db data/discounts_today.json data/katalog.json data/son_tarama.txt
+          git commit -m "Günlük tarama $(date +%F)" || echo "Değişiklik yok"
           git pull --rebase
           git push
 

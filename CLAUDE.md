@@ -54,8 +54,9 @@ api/                 Beslenme planı sunucusu (FastAPI). Paketleri api/requireme
                      Ücretsiz HAFTALIK_PLAN=1, premium HAFTALIK_PREMIUM=7. Satın alma uygulamada (react-native-purchases);
                      dijital özellik olduğu için mağaza içi satın alma ZORUNLU (iyzico/sanal POS kullanılamaz)
 tests/               pytest testleri (ağa çıkmaz; tests/fixtures altında gerçek site örnekleri)
-.github/workflows/daily.yml   Her gün 04:00 UTC: "tara" işi (Migros/ŞOK/BİM + data/imports içe aktar,
-                              commit) ve "yayinla" işi (GitHub Pages)
+.github/workflows/daily.yml   Her gece 03:13 Türkiye (yedek 06:17 + bilgisayarın 07:30 A101 push'u; GitHub
+                              zamanlamayı saatlerce geciktirebiliyor): "tara" işi (günde bir tam tarama,
+                              data/son_tarama.txt ile; TZ=Europe/Istanbul) ve "yayinla" işi (GitHub Pages)
 ```
 
 Mobil uygulama ayrı klasörde (ayrı git deposu, uzak deposu yok): `C:\Users\90534\indirim-app`
