@@ -1,15 +1,21 @@
 name: Günlük indirim taraması
 
-# Tarama gece 03:00 civarı (Türkiye) yapılsın. GitHub zamanlanmış görevleri saatlerce geciktirebiliyor
-# (Aralık 2026: 04:00 UTC'lik görev 16:00-23:00 Türkiye saatinde bitiyordu); bu yüzden yedek tetikler var:
-# 06:17'deki ikinci zamanlama ve bilgisayarın her sabah 07:30'da gönderdiği A101 dosyası (push anında çalışır).
-# Günde bir tam tarama: data/son_tarama.txt bugünün tarihini taşıyorsa tekrar taranmaz (elle başlatma hariç).
-# Saat başları GitHub'da en yoğun an, o yüzden dakikalar 13 / 17.
+# Tarama gece 03:13 (Türkiye). GitHub'ın kendi zamanlaması güvenilmez: saatlerce geciktiriyor, bazen hiç
+# çalıştırmıyor (11-12.12.2026). Asıl tetik Supabase pg_cron: her gece 03:13'te workflow_dispatch'i
+# otomatik=evet ile çağırır (supabase_zamanlayici.sql). Yedekler: aşağıdaki iki zamanlama ve bilgisayarın
+# her sabah 07:30'da gönderdiği A101 dosyası (push anında çalışır).
+# Günde bir tam tarama: data/son_tarama.txt bugünün tarihini taşıyorsa tekrar taranmaz (Actions
+# sekmesinden elle başlatma hariç; o her zaman tam tarar). Saat başları GitHub'da en yoğun an: dakika 13 / 17.
 on:
   schedule:
-    - cron: "13 0 * * *"     # 03:13 Türkiye (asıl tarama)
-    - cron: "17 3 * * *"     # 06:17 Türkiye (ilki çalışmadıysa)
-  workflow_dispatch:          # Actions sekmesinden elle: her zaman tam tarama
+    - cron: "13 0 * * *"     # 03:13 Türkiye
+    - cron: "17 3 * * *"     # 06:17 Türkiye
+  workflow_dispatch:          # elle (her zaman tam tarama) veya Supabase (otomatik=evet)
+    inputs:
+      otomatik:
+        description: "Supabase zamanlayıcısı mı? (evet: bugün taranmışsa tekrar taramaz)"
+        required: false
+        default: "hayir"
   push:                       # bilgisayardan A101 sonucu gelince
     paths:
       - "data/imports/**"
@@ -49,7 +55,8 @@ jobs:
         run: |
           BUGUN=$(TZ=Europe/Istanbul date +%F)
           SON=$(cat data/son_tarama.txt 2>/dev/null || echo yok)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$SON" != "$BUGUN" ]; then
+          ELLE="${{ github.event_name == 'workflow_dispatch' && inputs.otomatik != 'evet' }}"
+          if [ "$ELLE" = "true" ] || [ "$SON" != "$BUGUN" ]; then
             echo "Tam tarama ($BUGUN, son tam tarama: $SON)"
             echo "$BUGUN" > data/son_tarama.txt
             python run.py --skip a101 --katalog --import-dir data/imports

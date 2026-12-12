@@ -54,9 +54,13 @@ api/                 Beslenme planı sunucusu (FastAPI). Paketleri api/requireme
                      Ücretsiz HAFTALIK_PLAN=1, premium HAFTALIK_PREMIUM=7. Satın alma uygulamada (react-native-purchases);
                      dijital özellik olduğu için mağaza içi satın alma ZORUNLU (iyzico/sanal POS kullanılamaz)
 tests/               pytest testleri (ağa çıkmaz; tests/fixtures altında gerçek site örnekleri)
-.github/workflows/daily.yml   Her gece 03:13 Türkiye (yedek 06:17 + bilgisayarın 07:30 A101 push'u; GitHub
-                              zamanlamayı saatlerce geciktirebiliyor): "tara" işi (günde bir tam tarama,
-                              data/son_tarama.txt ile; TZ=Europe/Istanbul) ve "yayinla" işi (GitHub Pages)
+.github/workflows/daily.yml   Her gece 03:13 Türkiye. Asıl tetik Supabase pg_cron -> workflow_dispatch otomatik=evet
+                              (supabase_zamanlayici.sql; GitHub token'ı Supabase Vault'ta). GitHub'ın kendi cron'u
+                              güvenilmez (saatlerce gecikiyor, 11-12.12.2026'da hiç çalışmadı), yedek olarak duruyor;
+                              bilgisayarın 07:30 A101 push'u da tetikler. "tara" işi günde bir tam tarama yapar
+                              (data/son_tarama.txt; elle başlatma her zaman tarar; TZ=Europe/Istanbul), "yayinla" Pages.
+a101_gunluk.bat görevi        Görev Zamanlayıcı "IndirimTakip-A101", conhost --headless ile pencere açmadan çalışır
+                              (pencere kapatılınca tarama yarıda kalıyordu, 03-12.12.2026)
 ```
 
 Mobil uygulama ayrı klasörde (ayrı git deposu, uzak deposu yok): `C:\Users\90534\indirim-app`
